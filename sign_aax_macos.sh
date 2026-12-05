@@ -1,7 +1,9 @@
 #!/bin/bash
 set -e
 
-# Sign Berry.aaxplugin for Regular Pro Tools using PACE Eden wraptool + your otti_signing iLok.
+# Sign Berry.aaxplugin for Regular Pro Tools using PACE Eden wraptool.
+#   - PACE signing iLok account: otti_signing (signs the AAX binary)
+#   - Daily Pro Tools iLok account: j6bateast (runs Regular Pro Tools with signed plugins)
 # Usage:
 #   export ILOK_ACCOUNT="otti_signing"
 #   export ILOK_WCGUID="<your-PACE-wcguid-from-Avid-developer-portal>"
