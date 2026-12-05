@@ -126,6 +126,15 @@ def get_berry_session_state() -> str:
 
 
 @mcp.tool()
+def sync_from_berry_ear(seconds: int = 16) -> str:
+    """Pull live Essentia Key, BPM, Scale, and Chords from Berry Ear (port 8082) into Berry Plugin."""
+    res = _http_json("POST", f"/api/ear-sync?seconds={int(seconds)}")
+    if res:
+        return json.dumps(res, indent=2)
+    return json.dumps({"ok": False, "error": "Berry Companion not running on 127.0.0.1:8788"})
+
+
+@mcp.tool()
 def generate_in_key_part(
     prompt: str,
     instrument: str = "Jazzy Piano Solo",
@@ -134,12 +143,11 @@ def generate_in_key_part(
     key: Optional[str] = None,
     scale: Optional[str] = None,
     chords: Optional[List[str]] = None,
+    engine: str = "auto",
 ) -> str:
     """Generate a key-and-chord-locked musical part (MIDI + WAV) ready to drag into Pro Tools or FL Studio.
 
-    Examples:
-      - prompt="8-bar jazzy piano solo", instrument="Jazzy Piano Solo", bars=8
-      - prompt="8-bar soulful guitar riff", instrument="Soul Guitar Riff", bars=8
+    engine: "auto" | "berry-local" | "freestyle-mcp" | "suno"
     """
     state = _http_json("GET", "/api/live-state") or {}
     session = state.get("session", {})
@@ -159,6 +167,7 @@ def generate_in_key_part(
             "key": use_key,
             "scale": use_scale,
             "chords": use_chords,
+            "engine": engine,
         },
     )
     if live:

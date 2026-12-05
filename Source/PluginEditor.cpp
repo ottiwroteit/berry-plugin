@@ -2,24 +2,39 @@
 
 namespace
 {
-// Berry Station/Platinum inspired studio palette — strictly NO PURPLE
-const juce::Colour kBgDark     (0xff14161a);
-const juce::Colour kPanel      (0xff1c2026);
-const juce::Colour kPanelEdge  (0xff2c323c);
-const juce::Colour kAmber      (0xffe59a38);
-const juce::Colour kTeal       (0xff2ec4b6);
-const juce::Colour kTextMain   (0xfff0f2f5);
-const juce::Colour kTextMuted  (0xff8e98a8);
-const juce::Colour kOnlineDot  (0xff38c172);
-const juce::Colour kOfflineDot (0xffd96b43);
+// Berry Direction 03 — Authentic BeOS R5 tokens (tokens.css) — ZERO PURPLE
+const juce::Colour kBeDesktop     (0xff5d7d9a); // teal/steel workspace
+const juce::Colour kBeDesktop2    (0xff4f6e8a);
+const juce::Colour kBePanel       (0xffd4d0c8); // classic system gray
+const juce::Colour kBePanel2      (0xffcac6bd);
+const juce::Colour kBeSunken      (0xffbdb9b0);
+const juce::Colour kBeLight       (0xffffffff);
+const juce::Colour kBeShadow      (0xff808078);
+const juce::Colour kBeShadowDeep  (0xff5a574f);
+
+const juce::Colour kBeTabYellow   (0xffffd54a); // iconic BeOS yellow tab
+const juce::Colour kBeTabHi       (0xffffe487);
+const juce::Colour kBeTabLo       (0xffe6b829);
+const juce::Colour kBeTabEdge     (0xffa87f12);
+
+const juce::Colour kBeLedBg       (0xff061206); // meter black-green well
+const juce::Colour kBeLedOff      (0xff103a16);
+const juce::Colour kBeLedGreen    (0xff38d430);
+const juce::Colour kBeLedGreenHi  (0xff7dff6e);
+const juce::Colour kBeLedRed      (0xffff3b30);
+
+const juce::Colour kBeRed         (0xffd6281f);
+const juce::Colour kBeBlue        (0xff1d3f8c);
+const juce::Colour kBeInk         (0xff1a1814);
+const juce::Colour kBeInkSoft     (0xff46423a);
 }
 
 BerryAudioProcessorEditor::BerryAudioProcessorEditor (BerryAudioProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
-    setSize (820, 560);
+    setLookAndFeel (&beosLnf);
+    setSize (860, 580);
 
-    // Header tabs & capture
     addAndMakeVisible (vocalTabBtn);
     addAndMakeVisible (riffTabBtn);
     addAndMakeVisible (captureBtn);
@@ -30,42 +45,42 @@ BerryAudioProcessorEditor::BerryAudioProcessorEditor (BerryAudioProcessor& p)
     riffTabBtn.onClick  = [this]() { switchTab (1); };
     captureBtn.onClick  = [this]() { runCaptureAndAnalyze(); };
 
-    captureBtn.setColour (juce::TextButton::buttonColourId, kTeal.darker (0.35f));
-    captureBtn.setColour (juce::TextButton::textColourOffId, kTextMain);
+    captureBtn.setColour (juce::TextButton::buttonColourId, kBeTabYellow);
+    captureBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
 
     statusBadge.setJustificationType (juce::Justification::centredRight);
-    statusBadge.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    statusBadge.setFont (juce::FontOptions (11.5f, juce::Font::bold));
     sessionBadge.setJustificationType (juce::Justification::centredLeft);
-    sessionBadge.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-    sessionBadge.setColour (juce::Label::textColourId, kTeal);
+    sessionBadge.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    sessionBadge.setColour (juce::Label::textColourId, kBeLedGreenHi);
 
     // ── Tab 0: Vocal Memory ────────────────────────────────────────────────
     addAndMakeVisible (vocalPromptInput);
     vocalPromptInput.setTextToShowWhenEmpty (
-        "Prompt a sonic memory... e.g. \"Kanye on Pinocchio Story\", \"Blame Game outro\", \"T-Pain Good Life\"",
-        kTextMuted);
-    vocalPromptInput.setColour (juce::TextEditor::backgroundColourId, kPanel);
-    vocalPromptInput.setColour (juce::TextEditor::outlineColourId, kPanelEdge);
-    vocalPromptInput.setColour (juce::TextEditor::textColourId, kTextMain);
+        "Summon a sonic memory... e.g. \"Kanye on Pinocchio Story\", \"Blame Game outro\", \"T-Pain Good Life\"",
+        kBeInkSoft);
+    vocalPromptInput.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xfff3f1ec));
+    vocalPromptInput.setColour (juce::TextEditor::outlineColourId, kBeShadowDeep);
+    vocalPromptInput.setColour (juce::TextEditor::textColourId, kBeInk);
     vocalPromptInput.onReturnKey = [this]() { runVocalPrompt(); };
 
     addAndMakeVisible (applyPromptBtn);
-    applyPromptBtn.setColour (juce::TextButton::buttonColourId, kAmber);
-    applyPromptBtn.setColour (juce::TextButton::textColourOffId, juce::Colours::black);
+    applyPromptBtn.setColour (juce::TextButton::buttonColourId, kBeTabYellow);
+    applyPromptBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
     applyPromptBtn.onClick = [this]() { runVocalPrompt(); };
 
     addAndMakeVisible (vocalStatusLabel);
-    vocalStatusLabel.setFont (juce::FontOptions (12.5f));
-    vocalStatusLabel.setColour (juce::Label::textColourId, kTextMuted);
-    vocalStatusLabel.setText ("Insert Berry after Antares Auto-Tune / Waves. Automate MOMENT for outro drops.",
+    vocalStatusLabel.setFont (juce::FontOptions (12.0f));
+    vocalStatusLabel.setColour (juce::Label::textColourId, kBeInkSoft);
+    vocalStatusLabel.setText ("Insert Berry after Antares Auto-Tune / Waves. Automate MOMENT for outro breakdowns.",
                               juce::dontSendNotification);
 
     const auto& presets = processor.getPresets();
     for (int i = 0; i < static_cast<int> (presets.size()); ++i)
     {
         auto* btn = presetButtons.add (new juce::TextButton (presets[static_cast<size_t> (i)].name));
-        btn->setColour (juce::TextButton::buttonColourId, kPanel);
-        btn->setColour (juce::TextButton::textColourOffId, kTextMain);
+        btn->setColour (juce::TextButton::buttonColourId, kBePanel2);
+        btn->setColour (juce::TextButton::textColourOffId, kBeInk);
         btn->onClick = [this, i]()
         {
             processor.applyPresetByIndex (i);
@@ -94,10 +109,10 @@ BerryAudioProcessorEditor::BerryAudioProcessorEditor (BerryAudioProcessor& p)
     addAndMakeVisible (riffPromptInput);
     riffPromptInput.setTextToShowWhenEmpty (
         "Prompt an in-key part... e.g. \"8-bar jazzy piano solo\" or \"8-bar soulful guitar riff\"",
-        kTextMuted);
-    riffPromptInput.setColour (juce::TextEditor::backgroundColourId, kPanel);
-    riffPromptInput.setColour (juce::TextEditor::outlineColourId, kPanelEdge);
-    riffPromptInput.setColour (juce::TextEditor::textColourId, kTextMain);
+        kBeInkSoft);
+    riffPromptInput.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xfff3f1ec));
+    riffPromptInput.setColour (juce::TextEditor::outlineColourId, kBeShadowDeep);
+    riffPromptInput.setColour (juce::TextEditor::textColourId, kBeInk);
     riffPromptInput.onReturnKey = [this]() { runGenerateRiff(); };
 
     addAndMakeVisible (instrumentBox);
@@ -114,19 +129,20 @@ BerryAudioProcessorEditor::BerryAudioProcessorEditor (BerryAudioProcessor& p)
     barsBox.setSelectedId (8);
 
     addAndMakeVisible (generateRiffBtn);
-    generateRiffBtn.setColour (juce::TextButton::buttonColourId, kAmber);
-    generateRiffBtn.setColour (juce::TextButton::textColourOffId, juce::Colours::black);
+    generateRiffBtn.setColour (juce::TextButton::buttonColourId, kBeTabYellow);
+    generateRiffBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
     generateRiffBtn.onClick = [this]() { runGenerateRiff(); };
 
     addAndMakeVisible (riffInfoLabel);
-    riffInfoLabel.setFont (juce::FontOptions (13.0f));
-    riffInfoLabel.setColour (juce::Label::textColourId, kTextMain);
+    riffInfoLabel.setFont (juce::FontOptions (12.5f));
+    riffInfoLabel.setColour (juce::Label::textColourId, kBeLedGreenHi);
     riffInfoLabel.setText (
-        "Hit CAPTURE 8s while your track plays to lock Berry to your song's BPM, Key & Chords, then generate an in-key solo or riff.",
+        "Hit CAPTURE / EAR while your track plays to lock Berry to your song's BPM, Key & Chords (via Berry Ear 8082 or live tap).",
         juce::dontSendNotification);
 
     addAndMakeVisible (auditionBtn);
-    auditionBtn.setColour (juce::TextButton::buttonColourId, kPanel);
+    auditionBtn.setColour (juce::TextButton::buttonColourId, kBePanel2);
+    auditionBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
     auditionBtn.onClick = [this]()
     {
         const bool next = ! processor.isPreviewPlaying();
@@ -135,22 +151,25 @@ BerryAudioProcessorEditor::BerryAudioProcessorEditor (BerryAudioProcessor& p)
     };
 
     dragMidiBtn.setButtonText ("DRAG MIDI TO DAW");
-    dragMidiBtn.setColour (juce::TextButton::buttonColourId, kTeal.darker (0.25f));
+    dragMidiBtn.setColour (juce::TextButton::buttonColourId, kBeTabYellow);
+    dragMidiBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
     dragMidiBtn.getFileCallback = [this]() { return processor.getLatestPart().midiFile; };
     addAndMakeVisible (dragMidiBtn);
 
     dragWavBtn.setButtonText ("DRAG WAV TO DAW");
-    dragWavBtn.setColour (juce::TextButton::buttonColourId, kAmber.darker (0.2f));
+    dragWavBtn.setColour (juce::TextButton::buttonColourId, kBePanel2);
+    dragWavBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
     dragWavBtn.getFileCallback = [this]() { return processor.getLatestPart().wavFile; };
     addAndMakeVisible (dragWavBtn);
 
     switchTab (0);
-    startTimerHz (4);
+    startTimerHz (24); // Smooth 24 fps BeOS green segmented LED meter
 }
 
 BerryAudioProcessorEditor::~BerryAudioProcessorEditor()
 {
     stopTimer();
+    setLookAndFeel (nullptr);
 }
 
 void BerryAudioProcessorEditor::setupKnob (juce::Slider& s, juce::Label& l,
@@ -158,17 +177,17 @@ void BerryAudioProcessorEditor::setupKnob (juce::Slider& s, juce::Label& l,
                                            const juce::String& paramId, bool isBig)
 {
     s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, isBig ? 74 : 58, 18);
-    s.setColour (juce::Slider::rotarySliderFillColourId, isBig ? kAmber : kTeal);
-    s.setColour (juce::Slider::thumbColourId, kTextMain);
-    s.setColour (juce::Slider::textBoxTextColourId, kTextMain);
-    s.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, isBig ? 74 : 56, 17);
+    s.setColour (juce::Slider::rotarySliderFillColourId, isBig ? kBeTabYellow : kBeLedGreen);
+    s.setColour (juce::Slider::textBoxTextColourId, kBeInk);
+    s.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xfff3f1ec));
+    s.setColour (juce::Slider::textBoxOutlineColourId, kBeShadow);
     addAndMakeVisible (s);
 
     l.setText (name, juce::dontSendNotification);
     l.setJustificationType (juce::Justification::centred);
-    l.setFont (juce::FontOptions (isBig ? 13.0f : 11.0f, juce::Font::bold));
-    l.setColour (juce::Label::textColourId, isBig ? kAmber : kTextMuted);
+    l.setFont (juce::FontOptions (isBig ? 12.5f : 10.5f, juce::Font::bold));
+    l.setColour (juce::Label::textColourId, isBig ? kBeBlue : kBeInk);
     addAndMakeVisible (l);
 
     sliderAttachments.push_back (
@@ -180,10 +199,10 @@ void BerryAudioProcessorEditor::switchTab (int tabIndex)
     activeTab = tabIndex;
     const bool isVocal = (activeTab == 0);
 
-    vocalTabBtn.setColour (juce::TextButton::buttonColourId, isVocal ? kAmber : kPanel);
-    vocalTabBtn.setColour (juce::TextButton::textColourOffId, isVocal ? juce::Colours::black : kTextMuted);
-    riffTabBtn.setColour  (juce::TextButton::buttonColourId, ! isVocal ? kAmber : kPanel);
-    riffTabBtn.setColour  (juce::TextButton::textColourOffId, ! isVocal ? juce::Colours::black : kTextMuted);
+    vocalTabBtn.setColour (juce::TextButton::buttonColourId, isVocal ? kBeTabYellow : kBePanel2);
+    vocalTabBtn.setColour (juce::TextButton::textColourOffId, kBeInk);
+    riffTabBtn.setColour  (juce::TextButton::buttonColourId, ! isVocal ? kBeTabYellow : kBePanel2);
+    riffTabBtn.setColour  (juce::TextButton::textColourOffId, kBeInk);
 
     vocalPromptInput.setVisible (isVocal);
     applyPromptBtn.setVisible (isVocal);
@@ -208,89 +227,155 @@ void BerryAudioProcessorEditor::switchTab (int tabIndex)
     repaint();
 }
 
+void BerryAudioProcessorEditor::drawBeOSLedMeter (juce::Graphics& g, juce::Rectangle<int> area) const
+{
+    // Recessed black-green LED meter well
+    g.setColour (kBeLedBg);
+    g.fillRect (area);
+    BeOSLookAndFeel::drawSunkenBevel (g, area);
+
+    auto inner = area.reduced (6, 8);
+    auto labelRow = inner.removeFromBottom (16);
+    g.setColour (kBeLedGreenHi);
+    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+    g.drawText ("L    R", labelRow, juce::Justification::centred);
+
+    const int numSegs = 22;
+    const int gap = 2;
+    const int segH = juce::jmax (3, (inner.getHeight() - gap * (numSegs - 1)) / numSegs);
+    const int colW = (inner.getWidth() - 6) / 2;
+
+    auto drawColumn = [&] (int colX, float level, float peak)
+    {
+        const float db = juce::Decibels::gainToDecibels (juce::jmax (level, 1.0e-5f), -60.0f);
+        const float norm = juce::jlimit (0.0f, 1.0f, (db + 54.0f) / 54.0f);
+        const float pkDb = juce::Decibels::gainToDecibels (juce::jmax (peak, 1.0e-5f), -60.0f);
+        const int pkSeg  = juce::jlimit (0, numSegs - 1, static_cast<int> (((pkDb + 54.0f) / 54.0f) * numSegs));
+
+        for (int s = 0; s < numSegs; ++s)
+        {
+            const int y = inner.getBottom() - (s + 1) * segH - s * gap;
+            const float thresh = static_cast<float> (s + 1) / static_cast<float> (numSegs);
+            const bool lit = (norm >= thresh) || (s == pkSeg && pkDb > -50.0f);
+
+            juce::Colour segCol = kBeLedOff;
+            if (lit)
+            {
+                if (s >= numSegs - 2)      segCol = kBeLedRed;
+                else if (s >= numSegs - 6) segCol = kBeTabYellow;
+                else                       segCol = (s == pkSeg) ? kBeLedGreenHi : kBeLedGreen;
+            }
+            g.setColour (segCol);
+            g.fillRect (colX, y, colW, segH);
+        }
+    };
+
+    drawColumn (inner.getX(), smoothedL, peakHoldL);
+    drawColumn (inner.getX() + colW + 6, smoothedR, peakHoldR);
+}
+
 void BerryAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (kBgDark);
+    // 1. BeOS steel-blue desktop ground
+    juce::ColourGradient bgGrad (kBeDesktop, 0.0f, 0.0f, kBeDesktop2, 0.0f, static_cast<float> (getHeight()), false);
+    g.setGradientFill (bgGrad);
+    g.fillAll();
 
-    // Header bar
-    g.setColour (kPanel);
-    g.fillRect (0, 0, getWidth(), 56);
-    g.setColour (kPanelEdge);
-    g.drawHorizontalLine (56, 0.0f, static_cast<float> (getWidth()));
+    // 2. Iconic BeOS R5 YELLOW window tab (top-left)
+    auto tabRect = juce::Rectangle<int> (12, 8, 285, 26);
+    juce::ColourGradient tabGrad (kBeTabHi, 0.0f, 8.0f, kBeTabLo, 0.0f, 34.0f, false);
+    g.setGradientFill (tabGrad);
+    g.fillRect (tabRect);
+    g.setColour (kBeTabEdge);
+    g.drawRect (tabRect, 1);
+    g.setColour (kBeLight.withAlpha (0.7f));
+    g.drawHorizontalLine (9, 13.0f, static_cast<float> (tabRect.getRight() - 2));
 
-    // Brand mark
-    g.setColour (kAmber);
-    g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
-    g.drawText ("BERRY", 18, 12, 110, 32, juce::Justification::centredLeft);
+    // Classic BeOS square close box inside the yellow tab
+    auto closeBox = juce::Rectangle<int> (19, 14, 13, 13);
+    g.setColour (kBeTabYellow);
+    g.fillRect (closeBox);
+    BeOSLookAndFeel::drawRaisedBevel (g, closeBox, false);
 
-    // Companion status LED
-    const bool online = processor.isCompanionOnline();
-    g.setColour (online ? kOnlineDot : kOfflineDot);
-    g.fillEllipse (static_cast<float> (getWidth() - 26), 22.0f, 10.0f, 10.0f);
+    g.setColour (kBeInk);
+    g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
+    g.drawText ("Berry  //  Vocal & Riff Engine", 38, 9, 250, 24, juce::Justification::centredLeft);
 
+    // Mini BeOS status strip on top-right of desktop ground
+    auto statusPill = juce::Rectangle<int> (getWidth() - 190, 10, 178, 22);
+    g.setColour (kBePanel);
+    g.fillRect (statusPill);
+    BeOSLookAndFeel::drawRaisedBevel (g, statusPill, false);
+    g.setColour (processor.isCompanionOnline() ? kBeLedGreen : kBeRed);
+    g.fillEllipse (static_cast<float> (statusPill.getRight() - 16), 16.0f, 9.0f, 9.0f);
+
+    // 3. Main BeOS R5 beveled system-gray window
+    auto winRect = juce::Rectangle<int> (12, 34, getWidth() - 24, getHeight() - 46);
+    g.setColour (kBePanel);
+    g.fillRect (winRect);
+    BeOSLookAndFeel::drawRaisedBevel (g, winRect, false);
+
+    // Recessed LCD well for session BPM / Key / Chords readout
+    auto lcdRect = juce::Rectangle<int> (456, 46, getWidth() - 548, 28);
+    g.setColour (kBeLedBg);
+    g.fillRect (lcdRect);
+    BeOSLookAndFeel::drawSunkenBevel (g, lcdRect);
+
+    // 4. Right-side signature BeOS Green Segmented LED Master Meter
+    auto meterRect = juce::Rectangle<int> (getWidth() - 80, 46, 56, getHeight() - 70);
+    drawBeOSLedMeter (g, meterRect);
+
+    // 5. Recessed inner deck frame
+    auto deckRect = juce::Rectangle<int> (24, activeTab == 0 ? 186 : 168, getWidth() - 116, getHeight() - (activeTab == 0 ? 210 : 192));
     if (activeTab == 0)
     {
-        // Framed DSP deck area
-        g.setColour (kPanel);
-        g.fillRoundedRectangle (18.0f, 186.0f, static_cast<float> (getWidth() - 36), 352.0f, 8.0f);
-        g.setColour (kPanelEdge);
-        g.drawRoundedRectangle (18.0f, 186.0f, static_cast<float> (getWidth() - 36), 352.0f, 8.0f, 1.0f);
+        g.setColour (kBePanel2);
+        g.fillRect (deckRect);
+        BeOSLookAndFeel::drawSunkenBevel (g, deckRect);
     }
     else
     {
-        g.setColour (kPanel);
-        g.fillRoundedRectangle (18.0f, 170.0f, static_cast<float> (getWidth() - 36), 368.0f, 8.0f);
-        g.setColour (kPanelEdge);
-        g.drawRoundedRectangle (18.0f, 170.0f, static_cast<float> (getWidth() - 36), 368.0f, 8.0f, 1.0f);
+        g.setColour (kBeLedBg);
+        g.fillRect (deckRect.withHeight (110));
+        BeOSLookAndFeel::drawSunkenBevel (g, deckRect.withHeight (110));
     }
 }
 
 void BerryAudioProcessorEditor::resized()
 {
-    auto area = getLocalBounds();
-    auto header = area.removeFromTop (56).reduced (12, 10);
-    header.removeFromLeft (100); // BERRY title
+    statusBadge.setBounds (getWidth() - 186, 11, 150, 20);
 
-    vocalTabBtn.setBounds (header.removeFromLeft (135));
-    header.removeFromLeft (8);
-    riffTabBtn.setBounds  (header.removeFromLeft (165));
-    header.removeFromLeft (12);
-    captureBtn.setBounds  (header.removeFromLeft (100));
-    header.removeFromLeft (12);
+    // Top control bar inside the BeOS window
+    vocalTabBtn.setBounds (24, 46, 130, 28);
+    riffTabBtn.setBounds  (160, 46, 162, 28);
+    captureBtn.setBounds  (328, 46, 120, 28);
+    sessionBadge.setBounds (462, 48, getWidth() - 560, 24);
 
-    statusBadge.setBounds (header.removeFromRight (145).translated (-20, 0));
-    sessionBadge.setBounds (header);
-
-    auto body = area.reduced (18, 14);
+    const int contentW = getWidth() - 116;
 
     if (activeTab == 0)
     {
-        auto promptRow = body.removeFromTop (36);
-        applyPromptBtn.setBounds (promptRow.removeFromRight (130));
-        promptRow.removeFromRight (8);
-        vocalPromptInput.setBounds (promptRow);
+        vocalPromptInput.setBounds (24, 86, contentW - 134, 32);
+        applyPromptBtn.setBounds   (24 + contentW - 126, 86, 126, 32);
 
-        body.removeFromTop (8);
-        auto pillRow = body.removeFromTop (30);
         const int n = presetButtons.size();
-        const int gap = 6;
-        const int w = (pillRow.getWidth() - gap * (n - 1)) / juce::jmax (1, n);
+        const int gap = 5;
+        const int pw = (contentW - gap * (n - 1)) / juce::jmax (1, n);
+        int px = 24;
         for (int i = 0; i < n; ++i)
         {
-            presetButtons[i]->setBounds (pillRow.removeFromLeft (w));
-            pillRow.removeFromLeft (gap);
+            presetButtons[i]->setBounds (px, 126, pw, 28);
+            px += pw + gap;
         }
 
-        body.removeFromTop (8);
-        vocalStatusLabel.setBounds (body.removeFromTop (24));
-        body.removeFromTop (14);
+        vocalStatusLabel.setBounds (24, 158, contentW, 22);
 
-        auto deck = body.reduced (12, 12);
-        auto leftHero = deck.removeFromLeft (185);
-        momentLabel.setBounds (leftHero.removeFromTop (24));
-        momentSlider.setBounds (leftHero.reduced (6, 20));
+        auto deck = juce::Rectangle<int> (24, 186, contentW, getHeight() - 210).reduced (12, 10);
+        auto leftHero = deck.removeFromLeft (168);
+        momentLabel.setBounds (leftHero.removeFromTop (22));
+        momentSlider.setBounds (leftHero.reduced (6, 22));
 
-        deck.removeFromLeft (12);
+        deck.removeFromLeft (10);
         auto topRow = deck.removeFromTop (deck.getHeight() / 2);
         auto botRow = deck;
 
@@ -301,8 +386,8 @@ void BerryAudioProcessorEditor::resized()
             const int cw = row.getWidth() / count;
             for (auto& [slider, label] : items)
             {
-                auto cell = row.removeFromLeft (cw).reduced (4, 2);
-                label->setBounds (cell.removeFromTop (18));
+                auto cell = row.removeFromLeft (cw).reduced (3, 2);
+                label->setBounds (cell.removeFromTop (16));
                 slider->setBounds (cell);
             }
         };
@@ -322,42 +407,41 @@ void BerryAudioProcessorEditor::resized()
     }
     else
     {
-        auto promptRow = body.removeFromTop (36);
-        generateRiffBtn.setBounds (promptRow.removeFromRight (150));
-        promptRow.removeFromRight (8);
-        riffPromptInput.setBounds (promptRow);
+        riffPromptInput.setBounds (24, 86, contentW - 148, 32);
+        generateRiffBtn.setBounds (24 + contentW - 140, 86, 140, 32);
 
-        body.removeFromTop (10);
-        auto optRow = body.removeFromTop (32);
-        instrumentBox.setBounds (optRow.removeFromLeft (200));
-        optRow.removeFromLeft (10);
-        barsBox.setBounds (optRow.removeFromLeft (110));
+        instrumentBox.setBounds (24, 126, 210, 28);
+        barsBox.setBounds       (242, 126, 110, 28);
 
-        body.removeFromTop (28);
-        auto panel = body.reduced (18, 18);
-        riffInfoLabel.setBounds (panel.removeFromTop (90));
-        panel.removeFromTop (24);
+        riffInfoLabel.setBounds (34, 178, contentW - 20, 90);
 
-        auto actionRow = panel.removeFromTop (44);
-        auditionBtn.setBounds (actionRow.removeFromLeft (160));
-        actionRow.removeFromLeft (12);
-        dragMidiBtn.setBounds (actionRow.removeFromLeft (190));
-        actionRow.removeFromLeft (12);
-        dragWavBtn.setBounds  (actionRow.removeFromLeft (190));
+        auditionBtn.setBounds (24, 296, 165, 38);
+        dragMidiBtn.setBounds (200, 296, 185, 38);
+        dragWavBtn.setBounds  (396, 296, 185, 38);
     }
 }
 
 void BerryAudioProcessorEditor::timerCallback()
 {
+    // Update BeOS segmented LED meter with smooth falloff + peak hold
+    const float rawL = processor.getMeterLevelL();
+    const float rawR = processor.getMeterLevelR();
+    smoothedL = (rawL > smoothedL) ? rawL : smoothedL * 0.84f;
+    smoothedR = (rawR > smoothedR) ? rawR : smoothedR * 0.84f;
+    peakHoldL = (rawL > peakHoldL) ? rawL : peakHoldL * 0.96f;
+    peakHoldR = (rawR > peakHoldR) ? rawR : peakHoldR * 0.96f;
+
     const bool online = processor.isCompanionOnline();
-    statusBadge.setText (online ? "BERRY MCP: LIVE" : "COMPANION: OFFLINE", juce::dontSendNotification);
-    statusBadge.setColour (juce::Label::textColourId, online ? kOnlineDot : kOfflineDot);
+    statusBadge.setText (online ? "BERRY MCP: LIVE" : "COMPANION: OFF", juce::dontSendNotification);
+    statusBadge.setColour (juce::Label::textColourId, online ? kBeBlue : kBeRed);
 
     const auto ctx = processor.getSessionContext();
     const auto chordStr = ctx.chords.isEmpty() ? "" : (" | " + ctx.chords.joinIntoString (" - "));
     sessionBadge.setText (juce::String (juce::roundToInt (ctx.bpm)) + " BPM  " + ctx.key + " " + ctx.scale + chordStr,
                           juce::dontSendNotification);
-    repaint (getWidth() - 36, 0, 36, 56);
+
+    repaint (getWidth() - 86, 40, 66, getHeight() - 56);
+    repaint (getWidth() - 194, 8, 184, 26);
 }
 
 void BerryAudioProcessorEditor::runVocalPrompt()
@@ -381,7 +465,6 @@ void BerryAudioProcessorEditor::runVocalPrompt()
             }
             else
             {
-                // Graceful offline fallback using built-in keyword matching
                 const auto lower = prompt.toLowerCase();
                 int idx = 0;
                 if (lower.contains ("blame")) idx = 1;
@@ -401,16 +484,12 @@ void BerryAudioProcessorEditor::runVocalPrompt()
 
 void BerryAudioProcessorEditor::runCaptureAndAnalyze()
 {
-    vocalStatusLabel.setText ("Capturing last 8s of track audio for Key / BPM / Chord lock...", juce::dontSendNotification);
-    riffInfoLabel.setText ("Analyzing captured audio with Berry Companion...", juce::dontSendNotification);
+    vocalStatusLabel.setText ("Checking Berry Ear (8082) / capturing 8s tap for Key & Chords...", juce::dontSendNotification);
+    riffInfoLabel.setText ("Syncing Key / BPM / Chords from Berry Ear (8082) or live tap...", juce::dontSendNotification);
 
     const auto tmpWav = juce::File::getSpecialLocation (juce::File::tempDirectory)
                             .getChildFile ("berry_live_tap.wav");
-    if (! processor.exportRecentTapWav (tmpWav, 8.0))
-    {
-        riffInfoLabel.setText ("Play your track for at least 1 second, then click CAPTURE 8s.", juce::dontSendNotification);
-        return;
-    }
+    processor.exportRecentTapWav (tmpWav, 8.0);
 
     const double bpm = processor.getSessionContext().bpm;
     juce::Thread::launch ([this, tmpWav, bpm]()
@@ -421,8 +500,8 @@ void BerryAudioProcessorEditor::runCaptureAndAnalyze()
             if (res.ok)
             {
                 processor.setSessionContext (res.context);
-                riffInfoLabel.setText ("Locked to track: " + res.summary, juce::dontSendNotification);
-                vocalStatusLabel.setText ("Locked to track: " + res.summary, juce::dontSendNotification);
+                riffInfoLabel.setText ("Locked: " + res.summary, juce::dontSendNotification);
+                vocalStatusLabel.setText ("Locked: " + res.summary, juce::dontSendNotification);
             }
             else
             {
@@ -456,7 +535,7 @@ void BerryAudioProcessorEditor::runGenerateRiff()
                 processor.loadPreviewWav (res.part.wavFile);
                 riffInfoLabel.setText ("Ready: " + res.part.title + " (" + res.part.keySummary
                                        + ") via " + res.part.sourceEngine
-                                       + " — hit AUDITION or drag MIDI/WAV straight into Pro Tools / FL Studio!",
+                                       + " — hit AUDITION PART or drag MIDI/WAV straight into Pro Tools / FL Studio!",
                                        juce::dontSendNotification);
             }
             else

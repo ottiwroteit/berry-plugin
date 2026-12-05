@@ -64,6 +64,9 @@ public:
 
     berry::BerryCompanionClient& getCompanionClient() { return companion; }
 
+    float getMeterLevelL() const noexcept { return meterLevelL.load (std::memory_order_relaxed); }
+    float getMeterLevelR() const noexcept { return meterLevelR.load (std::memory_order_relaxed); }
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 private:
@@ -94,6 +97,10 @@ private:
     std::atomic<bool> companionOnline { false };
     std::atomic<int64_t> lastLiveRevision { 0 };
     std::atomic<double> lastHostBpm { 120.0 };
+
+    // Live stereo meter levels (0..1+) for the BeOS green segmented LED meter
+    std::atomic<float> meterLevelL { 0.0f };
+    std::atomic<float> meterLevelR { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BerryAudioProcessor)
 };

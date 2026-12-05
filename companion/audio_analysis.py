@@ -156,3 +156,47 @@ def analyze_wav_file(wav_path: str, host_bpm: float = 120.0) -> Dict[str, Any]:
         "rms_db": rms_db,
         "summary": summary,
     }
+
+
+def query_berry_ear(host: str = "127.0.0.1", port: int = 8082, seconds: int = 16, timeout: float = 2.5) -> Dict[str, Any]:
+    """Query Berry's persistent ear.py TCP listener (port 8082) for live Essentia key/BPM/chord analysis."""
+    import json
+    import socket
+
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            payload = json.dumps({"cmd": "analyze", "seconds": seconds}) + "\n"
+            sock.sendall(payload.encode("utf-8"))
+            chunks: List[bytes] = []
+            while True:
+                data = sock.recv(4096)
+                if not data:
+                    break
+                chunks.append(data)
+                if b"\n" in data:
+                    break
+        raw = b"".join(chunks).decode("utf-8").strip()
+        if not raw:
+            return {"ok": False, "error": "Empty response from Berry Ear"}
+        parsed = json.loads(raw.splitlines()[0])
+        if parsed.get("error"):
+            return {"ok": False, "error": str(parsed["error"])}
+
+        bpm = float(parsed.get("bpm", 120.0))
+        key = str(parsed.get("key", "F"))
+        scale = str(parsed.get("scale", "minor")).lower()
+        chords = parsed.get("chords") or [f"{key}{'m7' if scale == 'minor' else 'maj7'}"]
+        summary = f"Berry Ear (8082): {key} {scale} @ {bpm:.0f} BPM | {' - '.join(chords[:4])}"
+        return {
+            "ok": True,
+            "source": "berry-ear-8082",
+            "bpm": round(bpm, 1),
+            "key": key,
+            "scale": scale,
+            "chords": chords,
+            "summary": summary,
+        }
+    except Exception as exc:
+        return {"ok": False, "error": f"Berry Ear not reachable on {host}:{port} ({exc})"}
+

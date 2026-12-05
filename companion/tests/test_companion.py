@@ -92,3 +92,20 @@ def test_generate_in_key_piano_and_guitar(tmp_path):
     assert guitar["ok"] is True
     assert os.path.isfile(guitar["midi_path"])
     assert os.path.isfile(guitar["wav_path"])
+
+
+def test_ear_and_external_dispatch_graceful_fallback():
+    from audio_analysis import query_berry_ear
+    from riff_engine import dispatch_freestyle_mcp, dispatch_suno_api
+
+    ear = query_berry_ear(port=19999, timeout=0.2)
+    assert ear["ok"] is False
+
+    fs = dispatch_freestyle_mcp("8-bar jazzy piano solo", 96.0, "F", "minor", ["Fm7", "Dbmaj7"])
+    assert fs["configured"] is False
+    assert "Fm7" in fs["command"]
+
+    suno = dispatch_suno_api("8-bar soulful guitar riff", 118.0, "Eb", "minor", ["Ebm7"])
+    assert suno["configured"] is False
+    assert "Ebm7" in suno["prompt"]
+

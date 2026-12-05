@@ -151,6 +151,16 @@ void BerryAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             previewReadPos.store (pos, std::memory_order_relaxed);
         }
     }
+
+    // Publish live stereo peak levels for BeOS segmented LED meter
+    const int nSamp = buffer.getNumSamples();
+    if (nSamp > 0 && buffer.getNumChannels() > 0)
+    {
+        const float pkL = buffer.getMagnitude (0, 0, nSamp);
+        const float pkR = buffer.getNumChannels() > 1 ? buffer.getMagnitude (1, 0, nSamp) : pkL;
+        meterLevelL.store (juce::jmax (pkL, meterLevelL.load (std::memory_order_relaxed) * 0.82f), std::memory_order_relaxed);
+        meterLevelR.store (juce::jmax (pkR, meterLevelR.load (std::memory_order_relaxed) * 0.82f), std::memory_order_relaxed);
+    }
 }
 
 berry::VocalFXParams BerryAudioProcessor::readCurrentParams() const

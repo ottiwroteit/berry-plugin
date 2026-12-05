@@ -309,3 +309,109 @@ def generate_in_key_part(
         "wav_path": wav_path,
         "engine": "berry-local",
     }
+
+
+def dispatch_freestyle_mcp(
+    prompt: str,
+    bpm: float,
+    key: str,
+    scale: str,
+    chords: Optional[List[str]] = None,
+    generator: str = "mozart",
+    project_id: Optional[str] = None,
+    track_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Dispatch a music generation prompt to Freestyle MCP (https://freestyle.audio/api/mcp).
+
+    Requires FREESTYLE_MCP_TOKEN (OAuth 2.1 Bearer fst_at_...) in the environment.
+    """
+    import json
+    import urllib.request
+
+    token = os.environ.get("FREESTYLE_MCP_TOKEN", "").strip()
+    url = os.environ.get("FREESTYLE_MCP_URL", "https://freestyle.audio/api/mcp").strip()
+    pid = project_id or os.environ.get("FREESTYLE_PROJECT_ID", "").strip()
+    tid = track_id or os.environ.get("FREESTYLE_TRACK_ID", "").strip()
+
+    chord_txt = f" over chords {' - '.join(chords)}" if chords else ""
+    full_cmd = f"{prompt} in {key} {scale} at {bpm:.0f} BPM{chord_txt}"
+
+    if not token:
+        return {
+            "ok": False,
+            "configured": False,
+            "engine": "freestyle-mcp",
+            "command": full_cmd,
+            "error": "Set FREESTYLE_MCP_TOKEN (fst_at_...) to enable live Freestyle MCP dispatch.",
+        }
+
+    args: Dict[str, Any] = {"command": full_cmd}
+    if pid:
+        args["project_id"] = pid
+    if tid:
+        args["track_id"] = tid
+    if generator and generator != "mozart":
+        args["generator"] = generator
+
+    rpc_body = {
+        "jsonrpc": "2.0",
+        "id": int(time.time()),
+        "method": "tools/call",
+        "params": {"name": "mozart_ai_command", "arguments": args},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(rpc_body).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return {"ok": True, "configured": True, "engine": "freestyle-mcp", "command": full_cmd, "response": data}
+    except Exception as exc:
+        return {"ok": False, "configured": True, "engine": "freestyle-mcp", "command": full_cmd, "error": str(exc)}
+
+
+def dispatch_suno_api(
+    prompt: str,
+    bpm: float,
+    key: str,
+    scale: str,
+    chords: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Dispatch an instrumental/riff generation prompt to a configured Suno API endpoint."""
+    import json
+    import urllib.request
+
+    api_url = os.environ.get("SUNO_API_URL", "").strip()
+    api_key = os.environ.get("SUNO_API_KEY", "").strip()
+    chord_txt = f", chords {' '.join(chords)}" if chords else ""
+    styled_prompt = f"{prompt}, {key} {scale}, {bpm:.0f} BPM{chord_txt}, instrumental stem"
+
+    if not api_url or not api_key:
+        return {
+            "ok": False,
+            "configured": False,
+            "engine": "suno",
+            "prompt": styled_prompt,
+            "error": "Set SUNO_API_URL and SUNO_API_KEY (or FREESTYLE_MCP_TOKEN with 'with suno') to enable live Suno dispatch.",
+        }
+
+    req = urllib.request.Request(
+        api_url,
+        data=json.dumps({"prompt": styled_prompt, "make_instrumental": True}).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return {"ok": True, "configured": True, "engine": "suno", "prompt": styled_prompt, "response": data}
+    except Exception as exc:
+        return {"ok": False, "configured": True, "engine": "suno", "prompt": styled_prompt, "error": str(exc)}
+
