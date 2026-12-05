@@ -1,0 +1,35 @@
+name: Build Berry Windows (VST3)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (x64)
+        run: |
+          cmake -B build `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DJUCE_COPY_PLUGIN_AFTER_BUILD=FALSE
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target Berry_VST3 --parallel
+
+      - name: Package Artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/companion | Out-Null
+          Copy-Item -Recurse build/Berry_artefacts/Release/VST3/Berry.vst3 dist/
+          Copy-Item companion/*.py, companion/requirements.txt dist/companion/
+
+      - name: Upload Windows Plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Berry-Windows-x64-VST3
+          path: dist/

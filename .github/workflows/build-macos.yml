@@ -1,0 +1,37 @@
+name: Build Berry macOS (VST3 & AU)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (Universal arm64 + x86_64)
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DJUCE_COPY_PLUGIN_AFTER_BUILD=FALSE
+
+      - name: Build VST3 and AU
+        run: cmake --build build --config Release --target Berry_VST3 Berry_AU -j4
+
+      - name: Package Artifacts
+        run: |
+          mkdir -p dist/companion
+          cp -R build/Berry_artefacts/Release/VST3/Berry.vst3 dist/
+          cp -R build/Berry_artefacts/Release/AU/Berry.component dist/
+          cp companion/*.py companion/requirements.txt companion/setup.sh companion/run.sh dist/companion/
+          chmod +x dist/companion/setup.sh dist/companion/run.sh
+
+      - name: Upload macOS Plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: Berry-macOS-Universal-VST3-AU
+          path: dist/
