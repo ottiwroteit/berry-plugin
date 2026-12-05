@@ -62,6 +62,8 @@ target_sources(Berry
         Source/PluginEditor.cpp
 )
 
+juce_generate_juce_header(Berry)
+
 target_compile_definitions(Berry
     PUBLIC
         JUCE_WEB_BROWSER=0
