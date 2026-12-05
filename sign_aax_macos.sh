@@ -4,35 +4,46 @@ set -e
 # Sign Berry.aaxplugin for Regular Pro Tools using PACE Eden wraptool.
 #   - PACE signing iLok account: otti_signing (signs the AAX binary)
 #   - Daily Pro Tools iLok account: j6bateast (runs Regular Pro Tools with signed plugins)
-# Usage:
-#   export ILOK_ACCOUNT="otti_signing"
-#   export ILOK_WCGUID="<your-PACE-wcguid-from-Avid-developer-portal>"
-#   export APPLE_SIGN_ID="Developer ID Application: Your Name (TEAMID)"   # optional
-#   ./sign_aax_macos.sh
 
 AAX_BUNDLE="${1:-/Library/Application Support/Avid/Audio/Plug-Ins/Berry.aaxplugin}"
-WRAPTOOL="${PACE_WRAPTOOL:-/Applications/PACEAntiPiracy/Eden/Fusion/Current/bin/wraptool}"
 ILOK_ACCOUNT="${ILOK_ACCOUNT:-otti_signing}"
+
+# Auto-detect PACE wraptool
+WRAPTOOL="${PACE_WRAPTOOL:-}"
+if [ -z "${WRAPTOOL}" ] || [ ! -x "${WRAPTOOL}" ]; then
+  for candidate in \
+    "/Applications/PACEAntiPiracy/Eden/Fusion/Current/bin/wraptool" \
+    "/Applications/PACEAntiPiracy/Eden/Fusion/Versions/5/bin/wraptool" \
+    "/usr/local/bin/wraptool"; do
+    if [ -x "${candidate}" ]; then
+      WRAPTOOL="${candidate}"
+      break
+    fi
+  done
+fi
+if [ -z "${WRAPTOOL}" ] || [ ! -x "${WRAPTOOL}" ]; then
+  FOUND_WT=$(mdfind 'kMDItemFSName == "wraptool"' 2>/dev/null | head -n 1 || true)
+  if [ -n "${FOUND_WT}" ] && [ -x "${FOUND_WT}" ]; then
+    WRAPTOOL="${FOUND_WT}"
+  fi
+fi
 
 if [ ! -d "${AAX_BUNDLE}" ]; then
   echo "Error: AAX bundle not found at: ${AAX_BUNDLE}"
-  echo "Build it first with: AAX_SDK_PATH=/path/to/AAX_SDK ./build_macos.sh"
+  echo "Build it first with: ./build_macos.sh"
   exit 1
 fi
 
-if [ ! -x "${WRAPTOOL}" ]; then
-  echo "Error: PACE wraptool not found at: ${WRAPTOOL}"
-  echo "Install PACE Eden Signing Tools from your Avid Developer portal, or set PACE_WRAPTOOL=/path/to/wraptool"
+if [ -z "${WRAPTOOL}" ] || [ ! -x "${WRAPTOOL}" ]; then
+  echo "Error: PACE wraptool not found. Set PACE_WRAPTOOL=/path/to/wraptool and re-run."
   exit 1
 fi
 
 if [ -z "${ILOK_WCGUID:-}" ]; then
-  echo "Error: ILOK_WCGUID is not set."
-  echo "Export ILOK_WCGUID=<your-wcguid-from-PACE/Avid> (with your ${ILOK_ACCOUNT} iLok plugged in) and re-run."
-  exit 1
+  read -r -p "Paste your PACE WCGUID (from PACE Central / Avid Dev Portal): " ILOK_WCGUID
 fi
 
-echo "=== Signing Berry.aaxplugin for Regular Pro Tools (account: ${ILOK_ACCOUNT}) ==="
+echo "=== Signing Berry.aaxplugin for Regular Pro Tools (PACE account: ${ILOK_ACCOUNT}) ==="
 SIGN_ARGS=(
   sign
   --verbose
@@ -49,6 +60,4 @@ fi
 "${WRAPTOOL}" "${SIGN_ARGS[@]}"
 
 echo ""
-echo "Signed! Verify with:"
-echo "  \"${WRAPTOOL}\" verify --verbose --in \"${AAX_BUNDLE}\""
-echo "Berry.aaxplugin is now ready to load in Regular Pro Tools alongside Waves & Antares Auto-Tune."
+echo "Signed! Berry.aaxplugin is now ready to load in Regular Pro Tools (j6bateast iLok)."
